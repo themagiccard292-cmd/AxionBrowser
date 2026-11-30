@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>About AX Browser</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="ax://assets/base.css"><link rel="stylesheet" href="ax://assets/pages.css">
+<style>.hero{display:flex;align-items:center;gap:22px;margin-bottom:28px}.hero img{width:84px;height:84px}.hero h1{font:800 44px/1 var(--display);letter-spacing:-.04em;margin:0}.hero p{margin:6px 0 0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:26px}.stat{padding:14px 16px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface)}.stat b{display:block;font-size:12px;color:var(--faint);font-weight:500;margin-bottom:2px}
+table{width:100%;border-collapse:collapse}td{padding:7px 0;border-top:1px solid var(--border)}td:last-child{text-align:right;color:var(--muted);font-family:ui-monospace,Consolas,monospace;font-size:12.5px}h2{font:600 20px var(--display);margin:30px 0 8px}
+.cols{columns:2 320px;column-gap:40px}.cols tr{break-inside:avoid}</style></head>
+<body><div class="pg"><div class="hero"><img src="ax://assets/logo.svg" alt=""><div><h1>AX Browser</h1><p id="ver"></p><p>Built by <b>DZA Devs</b>.</p></div></div>
+<div class="grid" id="stats"></div>
+<div class="toolbar-row"><button class="btn primary" id="def">Make AX the default browser</button><button class="btn" id="set">Open settings</button></div>
+<h2>Keyboard shortcuts</h2><div class="cols"><table id="keys"></table></div>
+<h2>What AX Browser sends and stores</h2><p style="color:var(--muted);max-width:70ch">Browsing history, bookmarks and settings stay on this computer. API keys are encrypted with your Windows account. AX Browser has no account system and no analytics. AX Search asks DuckDuckGo (with Mojeek as a backup) for results; the AI features talk only to the assistant you choose.</p></div>
+<script src="ax://assets/themes.js"></script><script src="ax://assets/icons.js"></script><script src="ax://assets/page.js"></script><script src="about.js"></script></body></html>

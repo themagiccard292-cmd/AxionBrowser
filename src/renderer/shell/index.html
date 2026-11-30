@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AX Browser</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' ax:; script-src 'self' ax:; style-src 'self' ax: 'unsafe-inline'; img-src * data: blob: ax:; font-src 'self' ax: data:; connect-src 'self' ax:; object-src 'none'">
+<link rel="stylesheet" href="ax://assets/base.css">
+<link rel="stylesheet" href="shell.css">
+</head>
+<body>
+<div id="app" data-tabs="top" data-sidebar="closed" data-side="right">
+  <header id="titlebar">
+    <div id="tabstrip"><div id="tabs" role="tablist" aria-label="Tabs"></div><button id="newtab" class="ib" title="New tab (Ctrl+T)" aria-label="New tab"></button></div>
+    <div id="drag"></div>
+  </header>
+
+  <div id="toolbar">
+    <div class="group">
+      <button class="ib" id="back" title="Back (Alt+←)" aria-label="Back"></button>
+      <button class="ib" id="forward" title="Forward (Alt+→)" aria-label="Forward"></button>
+      <button class="ib" id="reload" title="Reload (Ctrl+R)" aria-label="Reload"></button>
+      <button class="ib" id="home" title="Home (Alt+Home)" aria-label="Home"></button>
+    </div>
+    <div id="omni">
+      <button id="siteinfo" class="site" title="Site information" tabindex="-1"></button>
+      <input id="url" type="text" spellcheck="false" autocomplete="off" placeholder="Search or enter address" aria-label="Address bar">
+      <span id="zoomchip" class="chip" hidden title="Reset zoom"></span>
+      <button class="ib sm" id="star" title="Bookmark this page (Ctrl+D)" aria-label="Bookmark"></button>
+      <div id="loadbar"></div>
+    </div>
+    <div class="group right">
+      <button class="ib" id="shield" title="Blocked on this page" aria-label="Tracker and ad blocker"><span id="blockcount" hidden></span></button>
+      <button class="ib" id="dl" title="Downloads (Ctrl+J)" aria-label="Downloads"><span id="dlbadge" hidden></span></button>
+      <button class="ib accent" id="ai" title="AI sidebar (Ctrl+Shift+L)" aria-label="AI sidebar"></button>
+      <button class="ib" id="menu" title="Menu" aria-label="Menu"></button>
+    </div>
+  </div>
+
+  <div id="bmbar" hidden></div>
+
+  <div id="findbar" hidden>
+    <input id="findtext" type="text" placeholder="Find in page" aria-label="Find in page" spellcheck="false">
+    <span id="findcount"></span>
+    <button class="ib sm" id="findprev" title="Previous (Shift+Enter)" aria-label="Previous match"></button>
+    <button class="ib sm" id="findnext" title="Next (Enter)" aria-label="Next match"></button>
+    <label class="mc"><input type="checkbox" id="findcase"> Match case</label>
+    <button class="ib sm" id="findclose" title="Close (Esc)" aria-label="Close find"></button>
+  </div>
+
+  <div id="main">
+    <aside id="vtabs" aria-label="Tabs">
+      <div id="vtabs-list"></div>
+      <button id="vnew" class="vnew"></button>
+    </aside>
+    <div id="viewport"><img id="snap" alt="" hidden><div id="status" hidden></div></div>
+    <div id="resizer" role="separator" aria-orientation="vertical" aria-label="Resize AI sidebar"></div>
+    <aside id="sidebar" aria-label="AI assistant">
+      <div id="sb-head">
+        <button id="sb-provider" class="prov" title="Switch assistant"></button>
+        <select id="sb-model" title="Model" aria-label="Model"></select>
+        <button class="ib sm" id="sb-hist" title="Chat history" aria-label="Chat history"></button>
+        <button class="ib sm" id="sb-new" title="New chat" aria-label="New chat"></button>
+        <button class="ib sm" id="sb-close" title="Close sidebar" aria-label="Close sidebar"></button>
+      </div>
+      <div id="sb-body">
+        <div id="chat">
+          <div id="msgs" aria-live="polite"></div>
+          <div id="composer">
+            <div id="quote" hidden></div>
+            <div id="ctxrow"><label class="mc" title="Share the page you're reading with the assistant"><input type="checkbox" id="inc-page"> Include this page</label></div>
+            <div id="inputwrap">
+              <textarea id="prompt" rows="1" placeholder="Ask anything…" aria-label="Message"></textarea>
+              <button id="send" class="send" title="Send (Enter)" aria-label="Send"></button>
+            </div>
+          </div>
+          <div id="histpanel" hidden></div>
+        </div>
+        <div id="webhost" hidden>
+          <div id="webbar">
+            <button class="ib sm" id="w-back" title="Back" aria-label="Back"></button>
+            <button class="ib sm" id="w-new" title="New Claude chat" aria-label="New chat"></button>
+            <button class="ib sm" id="w-reload" title="Reload" aria-label="Reload"></button>
+            <button class="ib sm" id="w-page" title="Send this page to Claude" aria-label="Send page"></button>
+            <button class="ib sm" id="w-tab" title="Open in a tab" aria-label="Open in tab"></button>
+          </div>
+          <div id="webslot"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="suggest" hidden role="listbox"></div>
+  <div id="palette" hidden>
+    <div class="pal" role="dialog" aria-label="Command palette">
+      <input id="palq" type="text" placeholder="Type a command, tab, bookmark or page…" spellcheck="false" autocomplete="off">
+      <div id="pall" role="listbox"></div>
+    </div>
+  </div>
+  <div id="toasts" aria-live="polite"></div>
+</div>
+<script src="ax://assets/themes.js"></script>
+<script src="ax://assets/icons.js"></script>
+<script src="md.js"></script>
+<script src="shell.js"></script>
+<script src="sidebar.js"></script>
+</body>
+</html>

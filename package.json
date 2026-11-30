@@ -1,0 +1,76 @@
+{
+  "name": "ax-browser",
+  "productName": "AX Browser",
+  "version": "1.0.0",
+  "description": "AX Browser \u2014 a customizable Windows browser with a built-in AI sidebar, by DZA Devs.",
+  "main": "src/main/main.js",
+  "author": "DZA Devs",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "test": "node --test \"test/*.test.js\"",
+    "dist": "electron-builder --win --x64",
+    "dist:dir": "electron-builder --win --x64 --dir",
+    "dist:linux-dir": "electron-builder --linux dir"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource-variable/geist": "^5.3.0"
+  },
+  "build": {
+    "appId": "com.dzadevs.axbrowser",
+    "productName": "AX Browser",
+    "copyright": "Copyright \u00a9 DZA Devs",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "AX-Browser-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "AX Browser",
+      "include": "build/installer.nsh",
+      "artifactName": "AX-Browser-Setup-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "category": "Network;WebBrowser",
+      "icon": "build/icon.png"
+    }
+  }
+}
