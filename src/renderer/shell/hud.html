@@ -1,0 +1,13 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' ax:; script-src 'self' ax:; style-src 'self' ax: 'unsafe-inline'; font-src 'self' ax: data:">
+<link rel="stylesheet" href="ax://assets/base.css">
+<style>
+  html, body { background: transparent; overflow: hidden; user-select: none; }
+  #b { height: 100%; display: flex; align-items: center; padding: 0 12px; background: var(--surface2); color: var(--text); border: 1px solid var(--border); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.k-toast #b { border-radius: 99px; justify-content: center; font-size: 13.5px; }
+  body.k-status #b { border-radius: 0 var(--r-sm) 0 0; border-left: 0; border-bottom: 0; color: var(--muted); }
+</style></head>
+<body><div id="b"></div>
+<script src="ax://assets/themes.js"></script>
+<script src="hud.js"></script></body></html>
