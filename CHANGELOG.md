@@ -2,6 +2,9 @@
 
 ## 1.1.0
 
+**Chromebook edition** (new, in `chromeos/`)
+- A Chrome extension version of AX for ChromeOS: new tab page, AX Search, AI side panel (Claude with no key, or any API-key provider), right-click AI, the Agent, and ad blocking. Released as `ax-browser-chromeos-<version>.zip`.
+
 **AX Agent — your AI can see and use the browser**
 - New **Agent** tab in the AI sidebar. Describe a task and the agent looks at the page (a screenshot with numbered boxes on every button and field, plus a text list), then clicks, types, selects, scrolls, switches tabs and opens pages for you.
 - Safety built in: it asks before risky steps (buying, sending, deleting…), never types passwords or card numbers, can't touch AX's own pages (settings, keys, history), shows a glowing border while it works, and stops instantly with **Esc**.

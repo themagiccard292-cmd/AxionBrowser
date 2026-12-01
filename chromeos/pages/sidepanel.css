@@ -1,0 +1,8 @@
+html, body { height: 100%; overflow: hidden; }
+#app { height: 100vh; }
+#sb-head { padding-top: 6px; } #sb-model { max-width: 150px; }
+#provmenu { position: absolute; z-index: 20; left: 10px; top: 46px; min-width: 230px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow); padding: 6px; }
+#provmenu[hidden] { display: none; } #provmenu button { display: flex; width: 100%; align-items: center; gap: 8px; text-align: left; border: 0; background: transparent; color: var(--text); padding: 8px 10px; border-radius: var(--r-sm); font-size: 13px; } #provmenu button:hover { background: var(--hover); } #provmenu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+#provmenu .ck { width: 14px; color: var(--accent); }
+body { user-select: text; } #sb-head, #sb-modes, .prov, .ib { user-select: none; }
+.cursor::after { content: ''; display: inline-block; width: 7px; height: 14px; margin-left: 2px; vertical-align: -2px; background: var(--accent); border-radius: 2px; animation: blink 1s steps(2) infinite; }

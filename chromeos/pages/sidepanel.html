@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>AX assistant</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/base.css"><link rel="stylesheet" href="../assets/shell-ui.css"><link rel="stylesheet" href="sidepanel.css"></head>
+<body>
+<div id="app">
+  <div id="sb-head">
+    <button id="sb-provider" class="prov" title="Switch assistant"></button>
+    <select id="sb-model" title="Model" aria-label="Model"></select>
+    <button class="ib sm" id="sb-hist" title="Chat history" aria-label="Chat history"></button>
+    <button class="ib sm" id="sb-new" title="New chat" aria-label="New chat"></button>
+    <button class="ib sm" id="sb-settings" title="Settings" aria-label="Settings"></button>
+  </div>
+  <div id="provmenu" hidden></div>
+  <div id="sb-modes" role="tablist" aria-label="Assistant mode"><button role="tab" id="m-chat" aria-selected="true">Chat</button><button role="tab" id="m-agent" aria-selected="false">Agent</button></div>
+  <div id="sb-body">
+    <div id="chat">
+      <div id="msgs" aria-live="polite"></div>
+      <div id="composer">
+        <div id="quote" hidden></div>
+        <div id="ctxrow"><label class="mc" title="Share the page you're reading with the assistant"><input type="checkbox" id="inc-page"> <span id="inc-label">Include this page</span></label></div>
+        <div id="inputwrap"><textarea id="prompt" rows="1" placeholder="Ask anything…" aria-label="Message"></textarea><button id="send" class="send" title="Send (Enter)" aria-label="Send"></button></div>
+      </div>
+      <div id="histpanel" hidden></div>
+    </div>
+    <div id="agent" hidden>
+      <div id="a-log" aria-live="polite"></div>
+      <div id="a-compose">
+        <div id="a-opts"><select id="a-approval" aria-label="When to ask for approval"><option value="sensitive">Ask before risky actions</option><option value="always">Ask before every action</option><option value="never">Never ask</option></select><span id="a-info"></span></div>
+        <div id="a-wrap"><textarea id="a-task" rows="1" placeholder="What should I do in this tab?" aria-label="Task for the agent"></textarea><button id="a-go" class="send" title="Start (Enter)" aria-label="Start"></button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../assets/themes.js"></script><script src="../assets/icons.js"></script><script src="../assets/page.js"></script><script src="../lib/md.js"></script>
+<script type="module" src="sidepanel.js"></script></body></html>

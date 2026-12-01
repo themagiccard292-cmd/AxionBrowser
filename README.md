@@ -37,6 +37,10 @@ AX Browser is built on Chromium (through Electron), so every site that works in 
 - Custom CSS for the browser UI and a separate stylesheet injected into every website.
 - Export / import / reset settings.
 
+## Chromebook version
+
+Chromebooks can't run the Windows app, so there is a **Chrome extension edition** in [`chromeos/`](chromeos/README.md): the AX new tab, AX Search, the AI side panel (Claude with no key, or any provider), the Agent, right-click AI and ad blocking, inside the Chrome you already have. Install steps are in [`chromeos/README.md`](chromeos/README.md). Each release also publishes `ax-browser-chromeos-<version>.zip`.
+
 ## Run it
 
 Requires Node.js 22+.

@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "AX Browser for Chromebook",
+  "short_name": "AX Browser",
+  "version": "1.1.0",
+  "description": "AX Browser on ChromeOS: AX Search, an AI side panel (Claude, OpenAI, Gemini and more), an agent that can use the page for you, and a better new tab. By DZA Devs.",
+  "minimum_chrome_version": "124",
+  "author": "DZA Devs",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": { "default_title": "Open the AX assistant", "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" } },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "side_panel": { "default_path": "pages/sidepanel.html" },
+  "chrome_url_overrides": { "newtab": "pages/newtab.html" },
+  "options_ui": { "page": "pages/options.html", "open_in_tab": true },
+  "omnibox": { "keyword": "ax" },
+  "permissions": ["sidePanel", "storage", "contextMenus", "scripting", "activeTab", "tabs", "topSites", "history", "bookmarks", "favicon", "declarativeNetRequest", "debugger"],
+  "host_permissions": ["<all_urls>"],
+  "declarative_net_request": { "rule_resources": [{ "id": "ads", "enabled": true, "path": "rules/ads.json" }] },
+  "commands": {
+    "open-agent": { "suggested_key": { "default": "Ctrl+Shift+A" }, "description": "Run AX Agent on this tab" },
+    "toggle-panel": { "suggested_key": { "default": "Ctrl+Shift+L" }, "description": "Open the AX assistant" }
+  }
+}

@@ -1,0 +1,12 @@
+body { overflow-y: auto; } #wrap { max-width: 800px; margin: 0 auto; padding: 36px 24px 120px; }
+header { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; } header img { border-radius: 12px; box-shadow: 0 0 0 1px var(--border); } header h1 { margin: 0; font: 800 28px/1.1 var(--display); letter-spacing: -.02em; } header p { margin: 4px 0 0; color: var(--muted); }
+#jump { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+#jump a { padding: 5px 12px; border-radius: 99px; color: var(--muted); border: 1px solid var(--border); font-size: 13px; } #jump a:hover { background: var(--hover); color: var(--text); text-decoration: none; }
+section { scroll-margin-top: 64px; margin-top: 30px; } section > h2 { font: 700 22px var(--display); margin: 0 0 4px; letter-spacing: -.01em; } section > .lead { color: var(--muted); margin: 0 0 14px; }
+.card { border: 1px solid var(--border); background: var(--surface); border-radius: var(--r); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 16px; border-top: 1px solid var(--border); } .row:first-child { border-top: 0; }
+.row .lbl { flex: 1; min-width: 0; } .row .lbl b { display: block; font-weight: 600; } .row .lbl span { color: var(--muted); font-size: 13px; display: block; margin-top: 1px; }
+.row .ctl { flex: none; display: flex; gap: 10px; align-items: center; } .row select, .row input[type=text] { width: 240px; } .row.col { flex-direction: column; align-items: stretch; } .row.col .ctl { display: block; width: 100%; }
+input[type=range] { width: 180px; accent-color: var(--accent); } .val { min-width: 36px; text-align: right; color: var(--muted); }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; } .note { color: var(--faint); font-size: 12.5px; margin: 8px 2px 0; }
+@media (max-width: 640px) { .row { flex-wrap: wrap; } .row select, .row input[type=text] { width: 100%; } }

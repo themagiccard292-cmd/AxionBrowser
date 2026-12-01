@@ -1,0 +1,35 @@
+name: Package Chromebook extension
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Extension version must match the app version
+        run: node -e "const a=require('./package.json').version,b=require('./chromeos/manifest.json').version; if(a!==b){console.error('package.json '+a+' != chromeos/manifest.json '+b);process.exit(1)}"
+      - name: Generated files must be in sync with the desktop source
+        run: node chromeos/tools/sync.cjs && git diff --exit-code -- chromeos
+      - run: npm test --if-present
+      - run: npm run test:chromeos
+      - name: Zip the extension
+        run: |
+          VERSION=$(node -p "require('./chromeos/manifest.json').version")
+          mkdir -p out && cd chromeos
+          zip -r "../out/ax-browser-chromeos-$VERSION.zip" manifest.json background.js lib pages assets icons rules README.md -x "*.DS_Store"
+          echo "ZIP=out/ax-browser-chromeos-$VERSION.zip" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ax-browser-chromeos
+          path: out/*.zip
+      - name: Attach to the GitHub release (tag runs)
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber || echo "No release for $GITHUB_REF_NAME yet — download the zip from this run's artifacts instead."

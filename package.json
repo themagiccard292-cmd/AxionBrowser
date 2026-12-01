@@ -14,7 +14,8 @@
     "dist": "electron-builder --win --x64 --publish never",
     "dist:dir": "electron-builder --win --x64 --dir --publish never",
     "dist:linux-dir": "electron-builder --linux dir --publish never",
-    "release": "electron-builder --win --x64 --publish always"
+    "release": "electron-builder --win --x64 --publish always",
+    "test:chromeos": "node --test chromeos/test/*.test.mjs"
   },
   "devDependencies": {
     "electron": "^45.5.0",
