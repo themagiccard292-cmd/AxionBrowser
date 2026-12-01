@@ -315,6 +315,11 @@
   addEventListener('drop', ev => { if (dragId != null) return; ev.preventDefault(); for (const f of ev.dataTransfer.files) { const p = ax.pathFor(f); if (p) ax.invoke('open:path', p); } const u = ev.dataTransfer.getData('text/uri-list'); if (u && /^https?:/.test(u)) ax.invoke('nav:open', u, { newTab: true }); });
   addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
 
+  /* Chromium focuses the first button when the window activates (as if Tab were pressed). Only keep focus that the
+     user actually caused with the keyboard or mouse, so no stray ring appears on "+". */
+  let lastInput = 0; for (const t of ['keydown', 'pointerdown']) addEventListener(t, () => { lastInput = Date.now(); }, true);
+  document.addEventListener('focusin', e => { if (Date.now() - lastInput > 500 && e.target.matches('button, select, [tabindex]')) e.target.blur(); });
+
   /* ---------- boot ---------- */
   (async () => {
     // sidebar.js is fetched over the custom protocol; wait for every script before booting.

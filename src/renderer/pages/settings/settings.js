@@ -52,9 +52,9 @@
     { id: 'ai', icon: 'sparkle', title: 'AI assistant', lead: 'Chat from the sidebar, or right-click any text and choose Ask. Claude works with your Pro or Max plan; other providers use an API key.', groups: [
       { rows: [R.custom('aicfg', '', '', (box, row) => { row.classList.add('col'); const h = el('div'); box.appendChild(h); AXAIConfig(h); })] },
       { title: 'Agent (sees and controls the browser)', rows: [
-        { t: 'select', path: 'ai.agent.provider', label: 'Agent assistant', desc: 'Agent mode needs an API key. Choose which saved key it uses — handy if your chat runs on a Claude subscription.', options: () => [['', 'Same as chat (or any saved Claude key)'], ...presets.ai.filter(p => p.kind !== 'claude-web' && S()._keys[p.id]).map(p => [p.id, p.label])] },
-        R.select('ai.agent.approval', 'Ask before acting', [['sensitive', 'Only for risky actions (buy, send, delete…)'], ['always', 'Before every action'], ['never', 'Never ask']], 'The agent never types passwords or card numbers, and can’t touch AX’s own pages.'),
-        R.select('ai.agent.vision', 'Screenshots', [['auto', 'Automatic (when the model can see)'], ['on', 'Always send'], ['off', 'Never — text only']], 'Screenshots help the agent find buttons but use more tokens.'),
+        { t: 'select', path: 'ai.agent.provider', label: 'Agent assistant', desc: 'Agent mode needs an API key. “Same as chat” uses your chat assistant, or a saved Claude API key if chat runs on a subscription.', options: () => [['', 'Same as chat'], ...presets.ai.filter(p => p.kind !== 'claude-web' && S()._keys[p.id]).map(p => [p.id, p.label])] },
+        R.select('ai.agent.approval', 'Ask before acting', [['sensitive', 'Risky actions only'], ['always', 'Every action'], ['never', 'Never ask']], 'Risky means buying, sending, posting, deleting and similar. The agent never types passwords or card numbers, and can’t touch AX’s own pages.'),
+        R.select('ai.agent.vision', 'Screenshots', [['auto', 'Automatic'], ['on', 'Always send'], ['off', 'Text only']], 'Screenshots help the agent find buttons but use more tokens. Automatic sends them to models that can see images.'),
         R.range('ai.agent.maxSteps', 'Step limit per task', 5, 60, 5, '', 'The agent stops after this many steps.')
       ] },
       { title: 'Behavior', rows: [
