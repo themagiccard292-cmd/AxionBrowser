@@ -9,11 +9,12 @@
     ['Explain it simply', 'Explain what this page is about in simple terms, as if to someone new to the subject.', true],
     ['Draft a reply', 'Help me draft a polite, concise reply to what I am reading. Ask me what I want to say first.', true]
   ];
-  let chat = newChat(), streaming = null, quote = '', presets = [], modelCache = {}, savedOpen = false;
+  let chat = newChat(), streaming = null, quote = '', presets = [], modelCache = {}, savedOpen = false, mode = 'chat';
   function newChat() { return { id: 'c' + Date.now().toString(36), title: '', messages: [] }; }
   const cfg = () => S.settings.ai;
   const prov = () => { const id = cfg().active; if (!id || id === 'none') return null; const p = presets.find(x => x.id === id) || { id, kind: 'openai', label: id, short: 'AI' }; return { ...p, ...(cfg().providers[id] || {}) }; };
-  const webMode = () => { const p = prov(); return !!p && p.kind === 'claude-web'; };
+  const webMode = () => { const p = prov(); return !!p && p.kind === 'claude-web' && mode === 'chat'; };
+  const isClaudeWeb = () => { const p = prov(); return !!p && p.kind === 'claude-web'; };
 
   /* ---------- open / close ---------- */
   function setOpen(v) {
@@ -38,11 +39,16 @@
     $('#sb-hist').hidden = $('#sb-new').hidden = webMode();
   }
   function renderMode() {
-    renderHead(); const web = webMode();
-    $('#chat').hidden = web; $('#webhost').hidden = !web; $('#composer').hidden = !prov();
+    renderHead(); const web = webMode(); const agent = mode === 'agent';
+    $('#m-chat').setAttribute('aria-selected', !agent); $('#m-agent').setAttribute('aria-selected', agent);
+    $('#chat').hidden = web || agent; $('#webhost').hidden = !web; $('#agent').hidden = !agent; $('#composer').hidden = !prov();
+    $('#sb-model').hidden = $('#sb-model').hidden || agent; $('#sb-hist').hidden = $('#sb-new').hidden = web || agent;
     if (web && S.sidebarOpen) ax.invoke('claude:ensure');
-    if (!web) renderMessages(); window.AXShell.reportLayout();
+    if (agent) AgentUI.show(); else if (!web) renderMessages();
+    window.AXShell.reportLayout();
   }
+  function setMode(m) { mode = m; try { localStorage.setItem('ax.sbmode', m); } catch { /* ignore */ } renderMode(); }
+  $('#m-chat').onclick = () => setMode('chat'); $('#m-agent').onclick = () => setMode('agent');
   $('#sb-provider').onclick = async () => {
     const b = $('#sb-provider').getBoundingClientRect(); const have = presets.filter(p => !p.needsKey || S.settings._keys[p.id] || cfg().providers[p.id]?.model);
     const items = [...have.map(p => ({ id: p.id, label: p.label, type: 'checkbox', checked: cfg().active === p.id })), { type: 'separator' }, { id: '__settings', label: 'Add or manage assistants…' }];
@@ -161,21 +167,82 @@
     rz.addEventListener('pointermove', move); rz.addEventListener('pointerup', up);
   });
 
+
+  /* ---------- agent mode ---------- */
+  const AgentUI = (() => {
+    const log = $('#a-log'), task = $('#a-task'), go = $('#a-go'); let running = false, rows = new Map(), inited = false;
+    const EXAMPLES = ['Find the top result for “best budget laptops 2026” and summarize it', 'Open GitHub and show me trending repositories', 'Look at this page and fill the search box with “returns policy”'];
+    const stick = () => log.scrollHeight - log.scrollTop - log.clientHeight < 90; const bottom = () => { log.scrollTop = log.scrollHeight; };
+    const add = (n, keep) => { const st = stick(); log.appendChild(n); if (st || keep) bottom(); return n; };
+    function setRunning(r) { running = r; go.classList.toggle('stop', r); go.innerHTML = I(r ? 'stop' : 'send'); go.title = r ? 'Stop (Esc)' : 'Start (Enter)'; task.disabled = false; $('#a-approval').disabled = r; }
+    async function info() {
+      const i = await ax.invoke('agent:info'); const el = $('#a-info');
+      el.textContent = i.ok ? `${i.provider} · ${i.model}${i.vision ? ' · sees screenshots' : ' · text only'}` : 'No API key for Agent mode'; return i;
+    }
+    function empty() {
+      log.replaceChildren(); const e = el('div', 'ag-empty');
+      e.innerHTML = `<h2>Let AX Agent do it</h2><p>Describe a task and the agent will look at the page, click, type and scroll for you — right here in this tab.</p>`;
+      const c = el('div', 'chips'); for (const x of EXAMPLES) { const b = el('button', null, x); b.onclick = () => { task.value = x; autosize(); task.focus(); }; c.appendChild(b); } e.appendChild(c);
+      e.appendChild(el('div', 'ag-safety', 'It works only in browser tabs, asks before risky steps like buying or sending, never types passwords, and can’t open AX settings. Press <b>Esc</b> any time to stop.'));
+      log.appendChild(e);
+    }
+    async function show() {
+      if (!inited) { inited = true; const cur = (S.settings.ai.agent || {}).approval || 'sensitive'; $('#a-approval').value = cur; setRunning(await ax.invoke('agent:running')); }
+      const i = await info();
+      if (!log.children.length) empty();
+      if (!i.ok && !log.querySelector('.ag-nokey')) {
+        const n = el('div', 'ag-end bad ag-nokey'); n.innerHTML = `<b>Agent mode needs an API key.</b><div style="color:var(--muted);margin-top:4px">${isClaudeWeb() ? 'Claude on a subscription chats on claude.ai, which AX can’t drive. Add a Claude API key (or any provider) to use the agent — your chat can stay on your subscription.' : AXMarkdown.esc(i.error || '')}</div>`;
+        const b = el('button', 'btn small primary', 'Add an API key'); b.style.marginTop = '8px'; b.onclick = () => ax.invoke('nav:open', 'ax://settings/#ai', { newTab: true }); n.appendChild(b); log.appendChild(n);
+      } else if (i.ok) log.querySelector('.ag-nokey')?.remove();
+    }
+    $('#a-approval').onchange = e => ax.invoke('settings:set', { ai: { agent: { approval: e.target.value } } });
+    const autosize = () => { task.style.height = 'auto'; task.style.height = Math.min(160, task.scrollHeight) + 'px'; };
+    task.addEventListener('input', autosize);
+    async function start() {
+      const t = task.value.trim(); if (!t) return;
+      const r = await ax.invoke('agent:start', t);
+      if (r.error) { const n = el('div', 'ag-end bad'); n.textContent = r.error; add(n, true); return; }
+      log.querySelector('.ag-empty')?.remove(); log.querySelector('.ag-nokey')?.remove(); task.value = ''; autosize(); setRunning(true);
+    }
+    go.onclick = () => (running ? ax.invoke('agent:stop') : start());
+    task.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!running) start(); } else if (e.key === 'Escape' && running) ax.invoke('agent:stop'); });
+    ax.on('agent:event', ev => {
+      switch (ev.type) {
+        case 'start': { const t = el('div', 'ag-task'); t.textContent = ev.task; add(t, true); add(el('div', 'ag-meta', `${AXMarkdown.esc(ev.provider)} · ${AXMarkdown.esc(ev.model)} · ${ev.vision ? 'screenshots on' : 'text only'}`), true); setRunning(true); open(); break; }
+        case 'say': { const s = el('div', 'ag-say'); s.textContent = ev.text; add(s); break; }
+        case 'action': { const r = el('div', 'ag-act'); r.innerHTML = `<span class="ic"><span class="spin"></span></span><span class="t"></span>`; r.querySelector('.t').textContent = ev.summary; rows.set(ev.id, r); add(r); break; }
+        case 'result': { const r = rows.get(ev.id); if (!r) break; r.classList.add(ev.error ? 'bad' : 'ok'); r.querySelector('.ic').innerHTML = I(ev.error ? 'close' : 'check'); if (ev.error) { const d = el('span', 'r'); d.textContent = ev.text; r.querySelector('.t').appendChild(d); } break; }
+        case 'approval': {
+          const n = el('div', 'ag-ask'); n.innerHTML = `<b>${ev.risk === 'risky' ? 'This looks like a risky step' : 'Approval needed'}</b><p></p><div class="row"></div>`; n.querySelector('p').textContent = ev.summary;
+          const row = n.querySelector('.row'); const dec = (allow, remember) => { n.classList.add('done'); n.querySelector('b').textContent = allow ? 'Allowed' : 'Denied'; ax.invoke('agent:decision', ev.approvalId, allow, remember); };
+          const a = el('button', 'btn small primary', 'Allow'); a.onclick = () => dec(true, false); const d = el('button', 'btn small', 'Deny'); d.onclick = () => dec(false, false);
+          const s = el('button', 'btn small ghost', 'Allow on this site'); s.onclick = () => dec(true, true); row.append(a, d, s); add(n, true); break;
+        }
+        case 'done': { const n = el('div', 'ag-end ' + (ev.success ? 'ok' : 'bad')); n.innerHTML = `<div class="md">${AXMarkdown.render(ev.summary || '')}</div><small>${ev.success ? 'Done' : 'Could not finish'} · ${ev.steps} step${ev.steps === 1 ? '' : 's'}</small>`; add(n, true); break; }
+        case 'error': { const n = el('div', 'ag-end bad'); n.textContent = ev.message; if (/key|model|base URL|Settings/i.test(ev.message)) { const b = el('button', 'btn small', 'Open settings'); b.style.marginLeft = '8px'; b.onclick = () => ax.invoke('nav:open', 'ax://settings/#ai', { newTab: true }); n.appendChild(b); } add(n, true); break; }
+        case 'note': add(el('div', 'ag-meta', AXMarkdown.esc(ev.text))); break;
+        case 'stopped': add(el('div', 'ag-meta', 'Stopped by you.'), true); break;
+        case 'idle': setRunning(false); rows = new Map(); break;
+      }
+    });
+    return { show, focus: () => task.focus(), clear: () => { log.replaceChildren(); empty(); }, run: async t => { await show(); if (running) return; task.value = t || ''; autosize(); if (t) start(); else task.focus(); } };
+  })();
+
   /* ---------- public API ---------- */
   window.AXSidebar = {
-    toggle, open, webMode,
-    focus() { open(); if (!webMode()) promptEl.focus(); },
+    toggle, open, webMode, setMode, startAgent: t => AgentUI.run(t),
+    focus() { open(); if (mode === 'agent') AgentUI.focus(); else if (!webMode()) promptEl.focus(); },
     onSettings() { renderHead(); if (S.sidebarOpen) renderMode(); else if (!prov()) renderMessages(); },
     onTab() { const t = active(); const lbl = $('#ctxrow label'); if (lbl && t) { const name = t.internal ? 'this page' : '“' + (t.title || t.url).slice(0, 26) + '”'; lbl.lastChild.textContent = ' Include ' + name; $('#inc-page').disabled = t.internal; } },
     async init() {
       presets = (await ax.invoke('presets')).ai; $('#inc-page').checked = cfg().includePage; this.onTab();
       ax.on('ai:ask', o => {
-        open(); if (webMode()) return;
+        if (mode !== 'chat') setMode('chat'); open(); if (webMode()) return;
         if (o.autoSend) { if (streaming) stop(); if (chat.messages.length) chat = newChat(); const shown = o.quote && o.prompt.includes(o.quote) ? o.prompt.split('\n\n"""')[0] : o.prompt; send(o.prompt, { page: o.page, quote: o.quote || '', shown }); }
         else { quote = (o.quote || '').slice(0, 4000); $('#inc-page').checked = !!o.page || cfg().includePage; renderQuote(); promptEl.focus(); }
       });
       renderHead(); renderMessages(); setBusy(false);
-      try { if (localStorage.getItem('ax.sidebar') === '1') setOpen(true); } catch { /* ignore */ }
+      try { mode = localStorage.getItem('ax.sbmode') === 'agent' ? 'agent' : 'chat'; if (localStorage.getItem('ax.sidebar') === '1') setOpen(true); else renderMode(); } catch { /* ignore */ }
     }
   };
 })();

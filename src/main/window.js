@@ -85,6 +85,7 @@ class AXWindow {
     this.closing = true;
   }
   onClosed() {
+    if (this.agent) { try { this.agent.stop(); } catch { /* ignore */ } }
     ctx.windows.delete(this);
     for (const t of this.tabs) t.destroy(); this.tabs = [];
     if (this.claude) { try { this.claude.wc.close(); } catch { /* ignore */ } this.claude = null; }
@@ -271,6 +272,7 @@ class AXWindow {
 
   /** Entry point for every "Ask AI" action (context menu, palette, new-tab box). */
   async askAI({ action = 'ask', quote = '', page = false, autoSend = false, text = '' } = {}) {
+    if (action === 'agent') { this.send('agent:launch', { task: String(text || '').slice(0, 2000) }); return; }
     const p = ctx.provider();
     if (!p) { this.newTab('ax://settings/#ai'); return this.toast('Pick an AI assistant first'); }
     const isPage = page || action.startsWith('page-');
@@ -287,6 +289,7 @@ class AXWindow {
   handleInput(event, input) {
     if (input.type !== 'keyDown') return;
     const k = normalizeKey(input);
+    if (this.agent && k === 'escape') { event.preventDefault(); require('./agent').stop(this); return; }
     const n = /^ctrl\+([1-9])$/.exec(k);
     if (n) { event.preventDefault(); return this.gotoIndex(+n[1]); }
     const id = SHORTCUTS.get(k);

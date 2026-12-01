@@ -100,4 +100,122 @@ async function listModels(provider, apiKey) {
   return [...new Set(ids)].sort();
 }
 
-module.exports = { chat, listModels, resolveProvider, setFetch, sse };
+
+/* ------------------------------------------------------------------------------------------------
+ * Tool-calling turn (used by Agent mode). Non-streaming. One neutral message format, three adapters.
+ *
+ * Neutral message:  { role: 'user' | 'assistant', content: Block[] }
+ * Block:            { type: 'text', text }
+ *                   { type: 'image', mime, data }                        (base64, user messages only)
+ *                   { type: 'tool_use', id, name, input, raw? }           (assistant)
+ *                   { type: 'tool_result', id, name, text, images?: [{mime, data}], error? }   (user)
+ * ---------------------------------------------------------------------------------------------- */
+const upperTypes = s => Array.isArray(s) ? s.map(upperTypes) : s && typeof s === 'object'
+  ? Object.fromEntries(Object.entries(s).map(([k, v]) => [k, k === 'type' && typeof v === 'string' ? v.toUpperCase() : upperTypes(v)])) : s;
+
+function toAnthropic(messages, vision) {
+  const img = i => ({ type: 'image', source: { type: 'base64', media_type: i.mime, data: i.data } });
+  return messages.map(m => ({ role: m.role, content: m.content.flatMap(b => {
+    if (b.type === 'text') return [{ type: 'text', text: b.text }];
+    if (b.type === 'image') return vision ? [img(b)] : [];
+    if (b.type === 'tool_use') return [{ type: 'tool_use', id: b.id, name: b.name, input: b.input || {} }];
+    if (b.type === 'tool_result') return [{ type: 'tool_result', tool_use_id: b.id, is_error: !!b.error, content: [{ type: 'text', text: b.text || '(no output)' }, ...(vision ? (b.images || []).map(img) : [])] }];
+    return [];
+  }) }));
+}
+
+function toOpenAI(messages, vision) {
+  const out = [];
+  for (const m of messages) {
+    if (m.role === 'assistant') {
+      const text = m.content.filter(b => b.type === 'text').map(b => b.text).join('\n');
+      const calls = m.content.filter(b => b.type === 'tool_use').map(b => ({ id: b.id, type: 'function', function: { name: b.name, arguments: JSON.stringify(b.input || {}) } }));
+      out.push({ role: 'assistant', content: text || (calls.length ? null : ''), ...(calls.length ? { tool_calls: calls } : {}) });
+      continue;
+    }
+    const results = m.content.filter(b => b.type === 'tool_result');
+    for (const r of results) out.push({ role: 'tool', tool_call_id: r.id, content: r.text || '(no output)' });
+    const parts = [];
+    for (const b of m.content) {
+      if (b.type === 'text') parts.push({ type: 'text', text: b.text });
+      else if (b.type === 'image' && vision) parts.push({ type: 'image_url', image_url: { url: `data:${b.mime};base64,${b.data}` } });
+      else if (b.type === 'tool_result' && vision) for (const i of b.images || []) parts.push({ type: 'image_url', image_url: { url: `data:${i.mime};base64,${i.data}` } });
+    }
+    if (parts.length) out.push({ role: 'user', content: parts.every(p => p.type === 'text') ? parts.map(p => p.text).join('\n') : parts });
+  }
+  return out;
+}
+
+function toGemini(messages, vision) {
+  return messages.map(m => {
+    const parts = [];
+    for (const b of m.content) {
+      if (b.type === 'text') parts.push({ text: b.text });
+      else if (b.type === 'image' && vision) parts.push({ inlineData: { mimeType: b.mime, data: b.data } });
+      else if (b.type === 'tool_use') parts.push(b.raw || { functionCall: { name: b.name, args: b.input || {} } });
+      else if (b.type === 'tool_result') {
+        parts.push({ functionResponse: { name: b.name, response: { result: b.text || '(no output)', ...(b.error ? { error: true } : {}) } } });
+        if (vision) for (const i of b.images || []) parts.push({ inlineData: { mimeType: i.mime, data: i.data } });
+      }
+    }
+    return { role: m.role === 'assistant' ? 'model' : 'user', parts };
+  });
+}
+
+const safeJson = s => { try { return JSON.parse(s || '{}'); } catch { return {}; } };
+
+/** One request/response with tool definitions. Resolves { text, toolCalls: [{id,name,input,raw?}], blocks } */
+async function chatTools({ provider, apiKey, system, messages, tools, temperature = 0.2, maxTokens = 2048, signal, vision = true }) {
+  const p = provider;
+  if (p.kind === 'claude-web') throw new Error('Agent mode needs an API key — Claude on a subscription runs on claude.ai, which AX cannot drive.');
+  if (p.needsKey && !apiKey) throw new Error('No API key saved for ' + p.label + '. Add one in Settings → AI.');
+  if (!p.baseUrl) throw new Error('This provider needs a base URL. Add one in Settings → AI.');
+  if (!p.model) throw new Error('Pick a model for ' + p.label + ' in Settings → AI.');
+  let text = '', toolCalls = [];
+
+  if (p.kind === 'anthropic') {
+    const res = await fetchImpl(p.baseUrl + '/v1/messages', {
+      method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: p.model, max_tokens: maxTokens, temperature, system, messages: toAnthropic(messages, vision),
+        tools: tools.map(t => ({ name: t.name, description: t.description, input_schema: t.parameters })) })
+    });
+    if (!res.ok) await fail(res);
+    const j = await res.json();
+    for (const b of j.content || []) { if (b.type === 'text') text += b.text; else if (b.type === 'tool_use') toolCalls.push({ id: b.id, name: b.name, input: b.input || {} }); }
+  } else if (p.kind === 'gemini') {
+    const res = await fetchImpl(`${p.baseUrl}/v1beta/models/${encodeURIComponent(p.model)}:generateContent`, {
+      method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({ systemInstruction: system ? { parts: [{ text: system }] } : undefined, contents: toGemini(messages, vision),
+        tools: [{ functionDeclarations: tools.map(t => ({ name: t.name, description: t.description, parameters: upperTypes(t.parameters) })) }],
+        generationConfig: { temperature, maxOutputTokens: maxTokens } })
+    });
+    if (!res.ok) await fail(res);
+    const j = await res.json(); let n = 0;
+    for (const part of j.candidates?.[0]?.content?.parts || []) {
+      if (part.text && !part.thought) text += part.text;
+      if (part.functionCall) toolCalls.push({ id: 'g' + Date.now().toString(36) + (n++), name: part.functionCall.name, input: part.functionCall.args || {}, raw: part });
+    }
+  } else {
+    const body = { model: p.model, messages: [{ role: 'system', content: system }, ...toOpenAI(messages, vision)], temperature, max_tokens: maxTokens, tool_choice: 'auto',
+      tools: tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } })) };
+    const headers = { 'content-type': 'application/json' }; if (apiKey) headers.authorization = 'Bearer ' + apiKey;
+    let res;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      res = await fetchImpl(p.baseUrl + '/chat/completions', { method: 'POST', signal, headers, body: JSON.stringify(body) });
+      if (res.ok || res.status !== 400) break;
+      // Newer OpenAI-style models renamed max_tokens and only accept the default temperature.
+      const msg = await res.clone().text();
+      if (/max_completion_tokens/.test(msg) && body.max_tokens) { body.max_completion_tokens = body.max_tokens; delete body.max_tokens; }
+      else if (/temperature/.test(msg) && 'temperature' in body) delete body.temperature;
+      else break;
+    }
+    if (!res.ok) await fail(res);
+    const msg = (await res.json()).choices?.[0]?.message || {};
+    text = typeof msg.content === 'string' ? msg.content : Array.isArray(msg.content) ? msg.content.map(c => c.text || '').join('') : '';
+    for (const c of msg.tool_calls || []) toolCalls.push({ id: c.id, name: c.function?.name, input: safeJson(c.function?.arguments) });
+  }
+  const blocks = [...(text ? [{ type: 'text', text }] : []), ...toolCalls.map(c => ({ type: 'tool_use', id: c.id, name: c.name, input: c.input, ...(c.raw ? { raw: c.raw } : {}) }))];
+  return { text, toolCalls, blocks };
+}
+
+module.exports = { chat, chatTools, listModels, resolveProvider, setFetch, sse, toAnthropic, toOpenAI, toGemini };

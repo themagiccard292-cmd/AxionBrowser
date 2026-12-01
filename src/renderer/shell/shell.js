@@ -139,9 +139,12 @@
   };
   $('#shield').onclick = async () => {
     const t = active(), b = $('#shield').getBoundingClientRect(), br = S.settings.browsing;
+    let host = ''; try { host = t && /^https?:/.test(t.rawUrl) ? new URL(t.rawUrl).hostname : ''; } catch { /* ignore */ } const siteOn = host ? await ax.invoke('site:blocking', host) : true;
     const pick = await ax.invoke('menu:popup', [{ label: t && t.blocked ? `Blocked ${t.blocked} ads and trackers on this page` : 'Nothing blocked on this page', enabled: false }, { type: 'separator' },
       { id: 'ads', label: 'Block ads', type: 'checkbox', checked: br.blockAds }, { id: 'trk', label: 'Block trackers', type: 'checkbox', checked: br.blockTrackers }, { id: 'https', label: 'HTTPS-only mode', type: 'checkbox', checked: br.httpsOnly },
+      ...(host ? [{ type: 'separator' }, { id: 'site', label: `Block ads and trackers on ${host.replace(/^www\./, '')}`, type: 'checkbox', checked: siteOn }] : []),
       { type: 'separator' }, { id: 'set', label: 'Privacy settings…' }], { x: b.left - 120, y: b.bottom + 2 });
+    if (pick === 'site') { await ax.invoke('site:noblock', host, siteOn); toast(siteOn ? 'Blocking turned off for ' + host : 'Blocking turned on for ' + host); }
     const set = p => ax.invoke('settings:set', { browsing: p });
     if (pick === 'ads') set({ blockAds: !br.blockAds }); if (pick === 'trk') set({ blockTrackers: !br.blockTrackers }); if (pick === 'https') set({ httpsOnly: !br.httpsOnly });
     if (pick === 'set') ax.invoke('nav:open', 'ax://settings/#privacy', { newTab: true });
@@ -152,6 +155,26 @@
     if (ex) { await ax.invoke('bookmarks:remove', ex.id); toast('Bookmark removed'); }
     else { await ax.invoke('bookmarks:add', { title: t.title, url: t.rawUrl, favicon: t.favicon, bar: true }); toast('Bookmarked'); }
   }
+
+  /* ---------- updates ---------- */
+  let upd = { status: 'idle' };
+  function renderUpdate() {
+    const b = $('#update'); const st = upd.status; const show = ['available', 'downloading', 'ready'].includes(st); b.hidden = !show; if (!show) return;
+    b.classList.toggle('busy', st === 'downloading');
+    b.innerHTML = I(st === 'ready' ? 'refresh' : 'download') + (st === 'ready' ? 'Restart to update' : st === 'downloading' ? `Updating ${upd.percent || 0}%` : 'Update');
+    b.title = st === 'ready' ? `AX Browser ${upd.version} is ready` : st === 'downloading' ? `Downloading AX Browser ${upd.version}…` : `AX Browser ${upd.version} is available`;
+  }
+  $('#update').onclick = async () => {
+    const b = $('#update').getBoundingClientRect(); const items = [{ label: `AX Browser ${upd.version}`, enabled: false }, { type: 'separator' }];
+    if (upd.status === 'ready') items.push({ id: 'install', label: 'Restart and update now' });
+    else if (upd.status === 'available') items.push({ id: 'download', label: upd.mode === 'native' ? 'Download update' : 'Get it from GitHub' });
+    else items.push({ label: `Downloading… ${upd.percent || 0}%`, enabled: false });
+    items.push({ id: 'notes', label: 'What’s new' }, { id: 'about', label: 'Update settings…' });
+    const pick = await ax.invoke('menu:popup', items, { x: b.left - 60, y: b.bottom + 2 });
+    if (pick === 'install') ax.invoke('update:install'); else if (pick === 'download') ax.invoke('update:download');
+    else if (pick === 'notes' && upd.url) ax.invoke('nav:open', upd.url, { newTab: true }); else if (pick === 'about') ax.invoke('nav:open', 'ax://about/', { newTab: true });
+  };
+  ax.on('update:state', s => { upd = s; renderUpdate(); });
 
   /* ---------- address bar + suggestions ---------- */
   const sg = $('#suggest'); let sgItems = [], sgSel = -1, sgSeq = 0, sgTimer = null;
@@ -167,6 +190,7 @@
   });
   function commit(it, newTab) {
     closeSuggest();
+    if (it && it.copy) { navigator.clipboard.writeText(it.copy).catch(() => {}); toast('Copied ' + it.copy); urlDirty = false; urlInput.blur(); return; }
     if (it && it.type === 'tab') { ax.invoke('tab:activate', it.tabId); urlDirty = false; return; }
     const target = it && it.go ? it.go : urlInput.value;
     ax.invoke('nav:go', target, { newTab: !!newTab }); urlDirty = false; urlInput.blur();
@@ -182,12 +206,12 @@
   function paintSuggest(q, local, remote) {
     const items = [];
     items.push(looksUrl(q) ? { type: 'url', title: q, sub: 'Go to address', go: q, fill: q } : { type: 'search', title: q, sub: 'Search ' + engineName(), go: q, fill: q });
-    for (const l of local) items.push({ type: l.type, title: l.title || l.url, sub: l.url.replace(/^https?:\/\/(www\.)?/, ''), go: l.url, fill: l.url, tabId: l.tabId, k: l.type === 'tab' ? 'Switch to tab' : l.type === 'bookmark' ? 'Bookmark' : '' });
+    for (const l of local) if (l.type === 'calc') items.splice(1, 0, { type: 'calc', title: '= ' + l.value, sub: l.title + ' — press Enter to copy', copy: l.value, fill: q }); else items.push({ type: l.type, title: l.title || l.url, sub: l.url.replace(/^https?:\/\/(www\.)?/, ''), go: l.url, fill: l.url, tabId: l.tabId, k: l.type === 'tab' ? 'Switch to tab' : l.type === 'bookmark' ? 'Bookmark' : '' });
     for (const r of remote) if (r.text.toLowerCase() !== q.toLowerCase()) items.push({ type: 'search', title: r.text, sub: '', go: r.text, fill: r.text });
     sgItems = items.slice(0, 11); sgSel = 0; sg.innerHTML = '';
     sgItems.forEach((it, i) => {
       const r = el('div', 'sg'); r.setAttribute('role', 'option');
-      r.innerHTML = I({ search: 'search', url: 'globe', history: 'clock', bookmark: 'star', tab: 'window' }[it.type]) + `<span class="t"></span>${it.sub ? '<span class="u"></span>' : ''}${it.k ? `<span class="k">${it.k}</span>` : ''}`;
+      r.innerHTML = I({ search: 'search', url: 'globe', history: 'clock', bookmark: 'star', tab: 'window', calc: 'sliders' }[it.type]) + `<span class="t"></span>${it.sub ? '<span class="u"></span>' : ''}${it.k ? `<span class="k">${it.k}</span>` : ''}`;
       r.querySelector('.t').textContent = it.title; if (it.sub) r.querySelector('.u').textContent = it.sub;
       r.addEventListener('mousedown', ev => { ev.preventDefault(); commit(it, ev.altKey); }); r.addEventListener('mousemove', () => { sgSel = i; paintSel(); });
       sg.appendChild(r);
@@ -278,8 +302,10 @@
     else if (name === 'bookmark-page') toggleBookmark();
     else if (name === 'bookmarks-bar') { const m = S.settings.appearance.bookmarksBar; ax.invoke('settings:set', { appearance: { bookmarksBar: m === 'never' ? 'always' : m === 'always' ? 'never' : 'always' } }); }
     else if (name === 'toggle-sidebar') AXSidebar.toggle(); else if (name === 'focus-chat') AXSidebar.focus();
+    else if (name === 'agent') { AXSidebar.setMode('agent'); AXSidebar.open(); AXSidebar.focus(); }
   });
   ax.on('sidebar:open', () => AXSidebar.open());
+  ax.on('agent:launch', o => { AXSidebar.setMode('agent'); AXSidebar.open(); AXSidebar.startAgent(o.task); });
   document.addEventListener('keydown', ev => {
     if (ev.key === 'Escape') { if (paletteOpen) closePalette(); else if (!fb.hidden) closeFind(); }
   });
@@ -294,7 +320,7 @@
     // sidebar.js is fetched over the custom protocol; wait for every script before booting.
     if (document.readyState !== 'complete') await new Promise(r => addEventListener('load', r, { once: true }));
     const settings = await ax.invoke('settings:get'); S.priv = new URLSearchParams(location.search).has('private');
-    S.engines = (await ax.invoke('presets')).engines; S.bookmarks = await ax.invoke('bookmarks:list');
+    S.engines = (await ax.invoke('presets')).engines; S.bookmarks = await ax.invoke('bookmarks:list'); upd = await ax.invoke('update:state'); renderUpdate();
     applySettings(settings);
     const init = await ax.invoke('shell:ready');
     S.commands = init.commands; S.platform = init.platform; document.documentElement.dataset.platform = init.platform;

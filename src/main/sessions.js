@@ -29,7 +29,7 @@ function resolveAx(urlStr) {
 
 async function handleAx(req) {
   const f = resolveAx(req.url);
-  if (!f || !fs.existsSync(f)) return new Response('Not found', { status: 404 });
+  if (!f || !fs.existsSync(f)) return new Response('<!doctype html><meta charset=utf-8><title>Page not found</title><body style="font:16px system-ui;background:#1A1D31;color:#E8EAF8;display:grid;place-items:center;height:100vh;margin:0"><div style="text-align:center"><div style="font:800 64px system-ui;letter-spacing:-2px">404</div><p>There is no AX Browser page at this address.</p><p><a style="color:#7C8CFF" href="ax://newtab">Go to the new tab page</a></p></div>', { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP } });
   const r = await net.fetch(pathToFileURL(f).toString());
   const h = new Headers(r.headers); if (f.endsWith('.html')) h.set('Content-Security-Policy', CSP);
   if (f.endsWith('.js')) h.set('Content-Type', 'text/javascript'); if (f.endsWith('.css')) h.set('Content-Type', 'text/css');
@@ -75,7 +75,7 @@ function setup(ses, { filter = true, isPrivate = false } = {}) {
   ses.setUserAgent(userAgent());
   if (filter) blocker.install(ses, () => ({ ...ctx.s('browsing'), _httpAllowed: ctx.httpAllowed }), (wcId) => {
     const { Tab } = require('./tab'); const t = Tab.byWc.get(wcId); if (t) { t.blocked++; t.owner.pushState(); }
-  });
+  }, wcId => { const { Tab } = require('./tab'); const t = Tab.byWc.get(wcId); return !!(t && (ctx.sites.data.noblock || {})[require('./util').hostOf(t.url)]); });
   setupPermissions(ses, isPrivate);
   downloads.track(ses, isPrivate);
   return ses;

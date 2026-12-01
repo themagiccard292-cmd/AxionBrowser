@@ -34,3 +34,9 @@ test('DNT/GPC headers and third-party cookie stripping', async () => {
   const h = await call(s.h.recv, { url: 'https://tracker.net/p', referrer: 'https://site.com/', resourceType: 'image', responseHeaders: { 'Set-Cookie': ['x=1'], 'Content-Type': ['image/png'] } });
   assert.equal(h.responseHeaders['Set-Cookie'], undefined); assert.ok(h.responseHeaders['Content-Type']);
 });
+
+test('per-site exemption lets ads through for that tab only', async () => {
+  const s = fakeSession(); install(s, () => ({ blockAds: true, blockTrackers: true }), null, id => id === 5);
+  assert.deepEqual(await call(s.h.before, { url: 'https://doubleclick.net/a.js', resourceType: 'script', webContentsId: 5 }), {});
+  assert.deepEqual(await call(s.h.before, { url: 'https://doubleclick.net/a.js', resourceType: 'script', webContentsId: 6 }), { cancel: true });
+});

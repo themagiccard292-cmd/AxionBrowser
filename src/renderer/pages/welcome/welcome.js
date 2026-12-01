@@ -1,6 +1,6 @@
 (async () => {
   const { esc, el, I } = AXPage; const $ = s => document.querySelector(s);
-  await AXPage.boot(); const presets = await ax.invoke('presets'); let step = 0;
+  await AXPage.boot(); const presets = await ax.invoke('presets'); let step = 0, skipped = false;
   const set = p => ax.invoke('settings:set', p);
   const S = () => AXPage.settings;
   const BLURB = { ax: 'Private meta-search with instant answers and !bangs', google: 'The default for most people', duckduckgo: 'Private search, no tracking', bing: 'Microsoft’s search', brave: 'Independent index, private', startpage: 'Google results, anonymised', ecosia: 'Plants trees with ad revenue', kagi: 'Paid, ad-free search', qwant: 'European private search', yahoo: 'Yahoo Search', perplexity: 'Answer engine with citations' };
@@ -9,7 +9,7 @@
   function view() {
     document.querySelectorAll('#steps li').forEach(li => { const n = +li.dataset.s; li.classList.toggle('on', n === step); li.classList.toggle('done', n < step); });
     $('#title').innerHTML = TITLES[step]; $('#back').style.visibility = step ? 'visible' : 'hidden'; $('#next').textContent = step === 2 ? 'Start browsing' : 'Continue';
-    $('#skiphint').textContent = step === 1 ? 'You can skip this and add an assistant later in Settings.' : '';
+    gate();
     const c = $('#content'); c.replaceChildren(); const d = el('section', 'step'); c.appendChild(d);
     if (step === 0) {
       d.innerHTML = '<h2>Choose your search engine</h2><p>Anything you type in the address bar that isn’t a web address goes here. You can change it any time in Settings.</p>';
@@ -20,7 +20,7 @@
         b.onclick = async () => { await set({ searchEngine: e.id }); view(); }; g.appendChild(b);
       }
     } else if (step === 1) {
-      d.innerHTML = '<h2>Pick your AI assistant</h2><p>Chat from the sidebar, or right-click any text and choose Ask. Claude works with your Pro or Max plan — no API key. Everything else uses an API key.</p>';
+      d.innerHTML = '<h2>Pick your AI assistant</h2><p>Chat from the sidebar, or right-click any text and choose Ask. Choose <b>Claude subscription</b> to use your Pro or Max plan with no key. Every other assistant needs its own API key.</p>';
       const h = el('div'); d.appendChild(h); AXAIConfig(h);
     } else {
       d.innerHTML = '<h2>Pick a look</h2><p>Every part of AX Browser can be restyled later in Settings → Appearance.</p>';
@@ -30,6 +30,12 @@
       r.appendChild(seg); d.appendChild(r);
     }
   }
+  function gate() {
+    const need = step === 1 && S().ai.active === 'none' && !skipped; $('#next').disabled = need;
+    $('#skiphint').innerHTML = step === 1 ? (need ? 'Pick an assistant above and save its API key — or <button class="linkish" id="skip">skip for now</button>.' : 'Change this any time in Settings → AI assistant.') : '';
+    const sk = $('#skip'); if (sk) sk.onclick = () => { skipped = true; step++; view(); };
+  }
+  AXPage.onSettings(gate);
   $('#next').onclick = async () => { if (step < 2) { step++; view(); } else { await set({ setupDone: true }); ax.invoke('nav:go', 'ax://newtab'); } };
   $('#back').onclick = () => { if (step) { step--; view(); } };
   view();

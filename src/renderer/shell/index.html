@@ -30,6 +30,7 @@
       <div id="loadbar"></div>
     </div>
     <div class="group right">
+      <button class="ib upd" id="update" title="Update available" aria-label="Update available" hidden></button>
       <button class="ib" id="shield" title="Blocked on this page" aria-label="Tracker and ad blocker"><span id="blockcount" hidden></span></button>
       <button class="ib" id="dl" title="Downloads (Ctrl+J)" aria-label="Downloads"><span id="dlbadge" hidden></span></button>
       <button class="ib accent" id="ai" title="AI sidebar (Ctrl+Shift+L)" aria-label="AI sidebar"></button>
@@ -63,6 +64,10 @@
         <button class="ib sm" id="sb-new" title="New chat" aria-label="New chat"></button>
         <button class="ib sm" id="sb-close" title="Close sidebar" aria-label="Close sidebar"></button>
       </div>
+      <div id="sb-modes" role="tablist" aria-label="Assistant mode">
+        <button role="tab" id="m-chat" aria-selected="true">Chat</button>
+        <button role="tab" id="m-agent" aria-selected="false">Agent</button>
+      </div>
       <div id="sb-body">
         <div id="chat">
           <div id="msgs" aria-live="polite"></div>
@@ -75,6 +80,13 @@
             </div>
           </div>
           <div id="histpanel" hidden></div>
+        </div>
+        <div id="agent" hidden>
+          <div id="a-log" aria-live="polite"></div>
+          <div id="a-compose">
+            <div id="a-opts"><select id="a-approval" aria-label="When to ask for approval"><option value="sensitive">Ask before risky actions</option><option value="always">Ask before every action</option><option value="never">Never ask</option></select><span id="a-info"></span></div>
+            <div id="a-wrap"><textarea id="a-task" rows="1" placeholder="What should I do in this tab?" aria-label="Task for the agent"></textarea><button id="a-go" class="send" title="Start (Enter)" aria-label="Start"></button></div>
+          </div>
         </div>
         <div id="webhost" hidden>
           <div id="webbar">

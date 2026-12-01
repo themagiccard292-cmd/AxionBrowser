@@ -27,7 +27,7 @@ function classify(host) { return inSet(adSet, host) ? 'ad' : inSet(trSet, host) 
  * Installs one set of listeners on a session. `cfg()` returns current browsing settings,
  * `onBlocked(webContentsId, url, kind)` lets the UI count blocks per tab.
  */
-function install(ses, cfg, onBlocked) {
+function install(ses, cfg, onBlocked, isExempt) {
   const cache = new Map();
   ses.webRequest.onBeforeRequest((d, cb) => {
     const s = cfg();
@@ -43,6 +43,7 @@ function install(ses, cfg, onBlocked) {
     if (s.blockAds || s.blockTrackers) {
       let k = cache.get(host);
       if (k === undefined) { k = classify(host); if (cache.size > 5000) cache.clear(); cache.set(host, k); }
+      if (k && isExempt && d.webContentsId != null && isExempt(d.webContentsId)) return cb({});    // user turned blocking off for this site
       if ((k === 'ad' && s.blockAds) || (k === 'tracker' && s.blockTrackers)) {
         onBlocked && d.webContentsId != null && onBlocked(d.webContentsId, d.url, k);
         return cb({ cancel: true });

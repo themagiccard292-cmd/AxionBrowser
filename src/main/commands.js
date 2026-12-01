@@ -45,6 +45,7 @@ def('about', 'About AX Browser', [], page('about', 'ax://about/'));
 def('clear-data', 'Clear browsing data…', ['ctrl+shift+delete'], w => w.newTab('ax://settings/#privacy', { afterId: w.activeId }));
 def('toggle-ai', 'Toggle AI sidebar', ['ctrl+shift+l'], shellCmd('toggle-sidebar'));
 def('ask-page', 'Summarize this page with AI', [], w => w.askAI({ action: 'page-summary', page: true, autoSend: true }));
+def('agent', 'Run AX Agent on this tab…', ['ctrl+alt+a'], shellCmd('agent'));
 def('ask-ai', 'Ask AI…', ['ctrl+shift+space'], shellCmd('focus-chat'));
 def('zoom-in', 'Zoom in', ['ctrl+=', 'ctrl+shift+=', 'ctrl+add'], withTab((w, a) => a.setZoom(a.zoomLevel + 0.5)));
 def('zoom-out', 'Zoom out', ['ctrl+-', 'ctrl+subtract'], withTab((w, a) => a.setZoom(a.zoomLevel - 0.5)));

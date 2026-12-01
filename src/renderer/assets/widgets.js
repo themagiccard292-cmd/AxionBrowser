@@ -49,9 +49,9 @@
       } else {
         const has = s._keys[sel];
         panel.innerHTML = `<h3>${esc(p.label)}</h3>${p.note ? `<p>${esc(p.note)}</p>` : ''}
-          ${p.needsKey || sel === 'custom' ? `<label class="fld"><span>API key ${p.keyUrl ? `<a href="${esc(p.keyUrl)}" data-ext>Get a key</a>` : ''}</span>
+          <label class="fld"><span>API key <span class="req">${p.needsKey ? 'Required' : 'Optional — local servers usually don’t need one'}</span>${p.keyUrl ? `<a href="${esc(p.keyUrl)}" data-ext>Get a key</a>` : ''}</span>
             <span class="keyrow"><input type="password" id="k" placeholder="${has ? '•••••••••••• saved — paste a new key to replace' : 'Paste your API key'}" autocomplete="off" spellcheck="false"><button class="btn" id="ksave">Save key</button>${has ? '<button class="btn ghost danger" id="kdel">Remove</button>' : ''}</span>
-            <small>${has ? (s._encrypted ? 'Stored encrypted with your Windows account.' : 'Stored on this device.') : 'Stored only on this device, sent only to ' + esc(AXPage.host(p.baseUrl || 'the provider')) + '.'}</small></label>` : ''}
+            <small>${has ? (s._encrypted ? 'Stored encrypted with your Windows account.' : 'Stored on this device.') : 'Stored only on this device and sent only to ' + esc(AXPage.host(p.baseUrl || 'the provider')) + '.'}</small></label>
           <label class="fld"><span>Model</span><span class="keyrow"><input type="text" id="m" list="ml" value="${esc(p.model || '')}" placeholder="e.g. ${esc((presets.find(x => x.id === sel) || {}).model || 'model-name')}" spellcheck="false"><datalist id="ml">${[...(p.models || []), ...(models[sel] || [])].map(m => `<option value="${esc(m)}">`).join('')}</datalist><button class="btn" id="mfetch">List models</button></span></label>
           ${p.kind !== 'anthropic' && p.kind !== 'gemini' || sel === 'custom' ? `<label class="fld"><span>Base URL</span><input type="text" id="u" value="${esc(p.baseUrl || '')}" placeholder="https://api.example.com/v1" spellcheck="false"></label>` : ''}
           <div class="keyrow"><button class="btn" id="test">Test connection</button><span id="tres" class="hint"></span></div>`;
@@ -64,8 +64,9 @@
         q('#mfetch').onclick = async () => { await saveFields(); q('#tres').textContent = 'Loading models…'; const r = await g.ax.invoke('ai:models', sel); if (r.error) q('#tres').textContent = r.error; else { models[sel] = r.models; q('#tres').textContent = r.models.length + ' models found — pick one in the Model box.'; q('#ml').innerHTML = r.models.map(m => `<option value="${esc(m)}">`).join(''); q('#m').focus(); } };
         q('#test').onclick = async () => { await saveFields(); const t = q('#tres'); t.textContent = 'Testing…'; t.style.color = ''; const r = await g.ax.invoke('ai:test', sel); t.textContent = r.ok ? '✓ Connected — the model replied: “' + r.text + '”' : r.text; t.style.color = r.ok ? 'var(--ok)' : 'var(--danger)'; };
       }
-      const act = el('div', 'keyrow'); const isActive = cur() === sel; const blocked = p.needsKey && !s._keys[sel] && sel !== 'custom';
-      const use = el('button', 'btn primary', isActive ? 'Using ' + p.label : 'Use ' + p.label); use.disabled = isActive || blocked; use.title = blocked ? 'Save an API key first' : '';
+      const act = el('div', 'keyrow'); const isActive = cur() === sel; const blocked = (p.needsKey && !s._keys[sel]) || (sel === 'custom' && (!p.baseUrl || !p.model));
+      const use = el('button', 'btn primary', isActive ? 'Using ' + p.label : 'Use ' + p.label); use.disabled = isActive || blocked; use.title = blocked ? (p.needsKey && !s._keys[sel] ? 'Save your API key first' : 'Add a base URL and model first') : '';
+      if (blocked && !isActive) act.appendChild(el('span', 'hint', p.needsKey && !s._keys[sel] ? 'Save your API key to enable this assistant.' : 'Add a base URL and a model name to enable this assistant.'));
       use.onclick = async () => { await set({ ai: { active: sel } }); opts.onActive && opts.onActive(sel); };
       act.appendChild(use); if (cur() !== 'none') { const off = el('button', 'btn ghost', 'Turn AI off'); off.onclick = async () => { await set({ ai: { active: 'none' } }); }; act.appendChild(off); }
       panel.appendChild(act); if (msg) panel.appendChild(el('p', 'hint', msg));
@@ -93,7 +94,7 @@
   .prov-card .pn { font-weight: 600; font-size: 13.5px; } .prov-card .ps { color: var(--muted); font-size: 12px; } .prov-card .pill { position: absolute; top: 9px; right: 9px; font-size: 11px; padding: 1px 8px; }
   .prov-panel { margin-top: 14px; padding: 18px 18px 16px; border: 1px solid var(--border); background: var(--surface); border-radius: var(--r); display: flex; flex-direction: column; gap: 12px; }
   .prov-panel h3 { margin: 0; font: 600 17px var(--display); } .prov-panel p { margin: 0; color: var(--muted); } .hint { color: var(--muted); font-size: 12.5px; margin: 0; }
-  .fld { display: flex; flex-direction: column; gap: 6px; } .fld > span:first-child { font-weight: 600; font-size: 13px; display: flex; justify-content: space-between; } .fld small { color: var(--faint); }
+  .fld { display: flex; flex-direction: column; gap: 6px; } .fld > span:first-child { font-weight: 600; font-size: 13px; display: flex; justify-content: space-between; gap: 10px; } .fld .req { font-weight: 400; color: var(--faint); margin-right: auto; font-size: 12px; } .fld small { color: var(--faint); }
   .keyrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .keyrow input { flex: 1; min-width: 180px; }`;
   document.head.appendChild(css);
 })(window);

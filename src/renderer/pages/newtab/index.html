@@ -3,19 +3,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="ax://assets/base.css"><link rel="stylesheet" href="newtab.css">
 </head><body>
-<canvas id="ruler" aria-hidden="true"></canvas>
 <div id="bg" aria-hidden="true"></div>
-<main id="stage">
-  <h1 class="mark" id="word"><span>A</span><span>X</span></h1>
-  <form id="box" role="search" autocomplete="off">
-    <button type="button" id="mode" class="mode" title="Switch between searching and asking AI (Tab)"></button>
-    <input id="q" type="text" spellcheck="false" aria-label="Search or ask" autofocus>
-    <button class="go" type="submit" id="go" aria-label="Go"></button>
-  </form>
-  <p id="hint"></p>
-  <nav id="links" aria-label="Quick links"></nav>
-</main>
-<footer id="foot"><span id="greet"></span><time id="clock"></time></footer>
+<canvas id="ruler" aria-hidden="true"></canvas>
+<div id="scroll">
+  <main id="stage">
+    <h1 class="mark" id="word" aria-label="AX"><span>A</span><span>X</span></h1>
+    <form id="box" role="search" autocomplete="off">
+      <button type="button" id="mode" class="mode" title="Switch between searching, asking AI and the agent (Tab)"></button>
+      <input id="q" type="text" spellcheck="false" aria-label="Search or ask" autofocus aria-autocomplete="list" aria-controls="sug">
+      <button class="go" type="submit" id="go" aria-label="Go"></button>
+      <div id="sug" role="listbox" hidden></div>
+    </form>
+    <p id="hint"></p>
+    <nav id="links" aria-label="Quick links"></nav>
+    <section id="cards">
+      <div class="card" id="recent-card"><h2>Jump back in</h2><ul id="recent"></ul></div>
+      <div class="card" id="notes-card"><h2>Notes</h2><textarea id="notes" rows="5" placeholder="Jot something down — it stays on this device." aria-label="Notes"></textarea><span id="saved" aria-live="polite"></span></div>
+    </section>
+  </main>
+</div>
+<footer id="foot"><div><span id="greet"></span><span id="date"></span></div><time id="clock"></time></footer>
 <script src="ax://assets/themes.js"></script><script src="ax://assets/icons.js"></script><script src="ax://assets/page.js"></script>
 <script src="newtab.js"></script>
 </body></html>

@@ -1,8 +1,8 @@
 {
   "name": "ax-browser",
   "productName": "AX Browser",
-  "version": "1.0.0",
-  "description": "AX Browser — a customizable Windows browser with a built-in AI sidebar, by DZA Devs.",
+  "version": "1.1.0",
+  "description": "AX Browser \u2014 a customizable Windows browser with a built-in AI sidebar, by DZA Devs.",
   "main": "src/main/main.js",
   "author": "DZA Devs",
   "license": "MIT",
@@ -13,7 +13,8 @@
     "test": "node --test \"test/*.test.js\"",
     "dist": "electron-builder --win --x64 --publish never",
     "dist:dir": "electron-builder --win --x64 --dir --publish never",
-    "dist:linux-dir": "electron-builder --linux dir --publish never"
+    "dist:linux-dir": "electron-builder --linux dir --publish never",
+    "release": "electron-builder --win --x64 --publish always"
   },
   "devDependencies": {
     "electron": "^45.5.0",
@@ -22,7 +23,7 @@
   "build": {
     "appId": "com.dzadevs.axbrowser",
     "productName": "AX Browser",
-    "copyright": "Copyright © DZA Devs",
+    "copyright": "Copyright \u00a9 DZA Devs",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -67,6 +68,15 @@
       ],
       "category": "Network;WebBrowser",
       "icon": "build/icon.png"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "themagiccard292-cmd",
+      "repo": "AxionBrowser",
+      "releaseType": "release"
     }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

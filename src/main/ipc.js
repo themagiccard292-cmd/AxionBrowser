@@ -45,7 +45,12 @@ function register() {
   S('find:stop', w => { const a = w.active(); if (a && a.wc) a.wc.stopFindInPage('clearSelection'); });
   S('page:focus', w => { const a = w.active(); if (a && a.wc) a.wc.focus(); });
   S('open:path', (w, p) => { if (p) w.newTab(pathToFileURL(p).toString()); });
-  S('toast', (w, msg) => w.toast(msg));
+  A('toast', (w, msg) => { w.toast(String(msg).slice(0, 160)); return true; });
+  S('agent:start', (w, task) => require('./agent').start(w, task));
+  S('agent:stop', w => require('./agent').stop(w));
+  S('agent:decision', (w, id, allow, remember) => { if (w.agent) w.agent.decide(id, allow, remember); return true; });
+  S('agent:running', w => !!w.agent);
+  A('agent:info', () => { try { const r = require('./agent').resolveAgentProvider(); return { ok: true, provider: r.provider.label, model: r.provider.model, vision: r.vision }; } catch (e) { return { ok: false, error: e.message }; } });
   S('menu:popup', (w, items, pos) => new Promise(resolve => {
     const { Menu } = require('electron');
     const tpl = items.map(it => it.type === 'separator' ? { type: 'separator' } : { label: it.label, type: it.type || 'normal', checked: !!it.checked, enabled: it.enabled !== false, click: () => resolve(it.id) });
@@ -57,10 +62,11 @@ function register() {
   S('page:context', (w, max) => w.pageContext(max || 12000));
 
   /* ----- omnibox suggestions ----- */
-  S('suggest:local', (w, text) => {
+  const localSuggest = (w, text) => {
     const q = String(text || '').trim().toLowerCase(); const out = [];
     if (!q) return out;
     const toks = q.split(/\s+/); const hit = s => toks.every(t => s.includes(t));
+    const calc = search.calc(String(text)); if (calc) out.push({ type: 'calc', value: calc.value, title: calc.expression, url: '' });
     for (const t of w.tabs) if (t.id !== w.activeId && hit((t.title + ' ' + t.url).toLowerCase())) out.push({ type: 'tab', title: t.title || t.url, url: t.url, tabId: t.id });
     for (const b of ctx.bookmarks.data) if (hit((b.title + ' ' + b.url).toLowerCase())) out.push({ type: 'bookmark', title: b.title, url: b.url });
     if (!w.private) {
@@ -72,8 +78,10 @@ function register() {
       const hs = [...seen.values()].filter(e => hit((e.title + ' ' + e.url).toLowerCase())).sort((a, b) => (b.n - a.n) || (b.ts - a.ts));
       out.push(...hs.slice(0, 6));
     }
-    const dedupe = new Set(); return out.filter(o => { if (dedupe.has(o.url)) return false; dedupe.add(o.url); return true; }).slice(0, 7);
-  });
+    const dedupe = new Set(); return out.filter(o => { const k = o.url || o.value; if (dedupe.has(k)) return false; dedupe.add(k); return true; }).slice(0, 8);
+  };
+  S('suggest:local', localSuggest);
+  A('suggest:newtab', (w, text) => localSuggest(w, text));
   S('suggest:remote', async (w, text) => {
     if (!ctx.s('browsing.suggestions') || w.private) return [];
     return (await search.suggest(ctx.engine().suggest, text)).map(s => ({ type: 'search', title: s, url: ctx.engine().url.replace('%s', encodeURIComponent(s)), text: s }));
@@ -124,8 +132,16 @@ function register() {
     if (r.canceled) return null;
     try { const j = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); delete j.session; ctx.patchSettings(j); return ctx.publicSettings(); } catch { return { error: 'That file is not a valid AX Browser settings export.' }; }
   });
+  A('update:state', () => ctx.updater.state());
+  A('update:check', () => ctx.updater.check());
+  A('update:download', () => ctx.updater.download());
+  A('update:install', () => ctx.updater.install());
   A('app:info', () => ({ version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node, platform: process.platform, arch: process.arch, userData: ctx.dir, encrypted: ctx.secrets.encrypted() }));
   A('commands:list', () => commandList().filter(c => c.keys));
+  A('sites:list', () => ({ perms: Object.entries(ctx.sites.data.perms || {}).map(([key, value]) => { const [host, perm] = key.split('|'); return { key, host, perm, value }; }), noblock: Object.keys(ctx.sites.data.noblock || {}) }));
+  A('sites:remove', (w, kind, key) => { const d = kind === 'perm' ? ctx.sites.data.perms : ctx.sites.data.noblock; if (d) delete d[key]; ctx.sites.save(); return true; });
+  S('site:noblock', (w, host, on) => { if (!host) return false; const nb = (ctx.sites.data.noblock = ctx.sites.data.noblock || {}); if (on) nb[host] = true; else delete nb[host]; ctx.sites.save(); const a = w.active(); if (a) a.reload(false); return true; });
+  S('site:blocking', (w, host) => !(ctx.sites.data.noblock || {})[host]);
   A('presets', () => ({ ai: AI_PRESETS, engines: ctx.engines() }));
   A('ai:setKey', (w, id, key) => { ctx.secrets.set(id, String(key || '').trim()); ctx.broadcast('settings:changed', ctx.publicSettings()); return ctx.secrets.has(id); });
   A('ai:models', async (w, id, override) => {

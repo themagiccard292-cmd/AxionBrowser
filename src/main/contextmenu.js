@@ -40,7 +40,9 @@ function show(tab, p) {
       m.append(new MenuItem({ label: `More ${name} actions`, submenu: [
         { label: 'Summarize this page', click: () => w.askAI({ action: 'page-summary', page: true, autoSend: true }) },
         { label: 'Key points', click: () => w.askAI({ action: 'page-keypoints', page: true, autoSend: true }) },
-        { label: 'Explain it simply', click: () => w.askAI({ action: 'page-eli5', page: true, autoSend: true }) }
+        { label: 'Explain it simply', click: () => w.askAI({ action: 'page-eli5', page: true, autoSend: true }) },
+        { type: 'separator' },
+        { label: 'Have the agent do something here…', click: () => w.send('agent:launch', { task: '' }) }
       ] }));
     } else return;
     sep();

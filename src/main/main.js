@@ -46,8 +46,10 @@ else {
     require('./ipc').register();
     for (const p of ctx.s('extensions') || []) { try { await session.defaultSession.extensions.loadExtension(p, { allowFileAccess: true }); } catch (e) { console.warn('[ext] failed to load', p, e.message); } }
 
+    ctx.updater = require('./updater').createDefault(ctx);
     const { AXWindow } = require('./window'); const urls = urlsFromArgs(process.argv);
     AXWindow.create({ urls: urls.length ? urls : null, restore: true });
+    ctx.updater.start();
 
     setInterval(() => { const m = ctx.s('browsing.sleepMinutes'); if (m > 0) for (const w of ctx.windows) w.sleepIdle(m); }, 60000);
   });

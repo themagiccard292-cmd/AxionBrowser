@@ -14,10 +14,12 @@ AX Browser is built on Chromium (through Electron), so every site that works in 
 - Also available: Google, DuckDuckGo, Bing, Brave, Startpage, Ecosia, Kagi, Qwant, Yahoo, Perplexity, plus any custom engine you add.
 
 **AI**
+- **AX Agent (new in 1.1):** let the assistant see and operate the browser — it reads each page (screenshot + numbered elements), then clicks, types, scrolls and switches tabs. It asks before risky steps, never types passwords, can't touch AX's own pages, and stops with **Esc**. Needs an API key (a Claude API key works well; chat can stay on a subscription).
 - **Claude with a Pro or Max plan — no API key.** The sidebar hosts claude.ai; sign in once and your own plan covers it.
 - **Any provider with an API key:** Claude API, OpenAI, Google Gemini, OpenRouter, Groq, Mistral, DeepSeek, xAI, Together, Perplexity, Ollama, LM Studio, or any OpenAI-compatible endpoint (custom base URL).
 - **Sidebar chat** with streaming replies, Markdown and code blocks, saved chats, model picker, and an "include this page" switch so the assistant can read what you are reading.
 - **Right-click AI:** select text and choose *Ask Claude* (or whichever assistant you use), or *Explain / Summarize / Translate / Define / Rewrite / Fix grammar*. With nothing selected, *Ask about this page* and *Summarize this page*.
+- Setup asks for an API key for every provider except Claude on a subscription (optional for local servers such as Ollama).
 - API keys are stored encrypted with your Windows account (DPAPI) and sent only to the provider you configured.
 
 **Browser**
@@ -62,6 +64,16 @@ This produces `dist/AX-Browser-Setup-<version>.exe` (installer) and a portable `
 
 The installer registers AX Browser under *Settings → Apps → Default apps* so you can set it as your default browser.
 
+## Auto-update
+
+AX Browser updates itself from GitHub Releases — no update server, just this repo.
+
+1. Bump `version` in `package.json` (for example `1.1.1`) and add notes to `CHANGELOG.md`.
+2. Tag and push: `git tag v1.1.1 && git push origin v1.1.1`.
+3. The **Build Windows installer** workflow builds on Windows and publishes a GitHub Release containing the installer and `latest.yml`. Installed copies find it, download it in the background and install it on restart.
+
+The repository must be **public** for token-free updates. Change the source under Settings → Advanced → *Update source*. Portable `.exe` copies cannot replace themselves; they check GitHub and link to the new release.
+
 ## Project layout
 
 ```
@@ -71,7 +83,9 @@ src/main/       Electron main process
   tab.js          one tab (a Chromium view) and its events
   commands.js     every browser action (shortcuts, menus, palette share these)
   contextmenu.js  right-click menu incl. "Ask AI"
-  ai.js           provider-agnostic chat client (Anthropic / Gemini / OpenAI-compatible)
+  ai.js           provider-agnostic chat + tool-calling client (Anthropic / Gemini / OpenAI-compatible)
+  agent.js        AX Agent: observe the page, act with real input events, approvals
+  updater.js      GitHub-based auto-update (electron-updater + GitHub API fallback)
   search.js       AX Search backend
   blocker.js      ad/tracker blocking, HTTPS-only, DNT, cookie policy
   sessions.js     ax:// protocol, permissions, per-session setup
@@ -89,7 +103,8 @@ test/             unit tests (node:test)
 - **AX Search is a meta-search, not a crawler.** It has no index of its own: it asks DuckDuckGo (with Mojeek as a fallback) for results, adds instant answers, and does not keep a record of your searches. If those sources are unreachable, the results page says so and links to other engines.
 - **Streaming video with DRM (Netflix, Disney+, …)** needs Widevine, which standard Electron does not include. YouTube, Twitch and most other video work normally.
 - **Extensions** use Electron's Chrome extension support, which covers common content-script and popup extensions but not every Chrome API. There is no Chrome Web Store integration.
-- There is **no auto-update** and **no sync** yet.
+- **The agent controls browser tabs only**, not the rest of your desktop, and it needs an API key — Claude on a subscription chats on claude.ai, which AX cannot drive.
+- There is **no sync** yet.
 
 ## License
 

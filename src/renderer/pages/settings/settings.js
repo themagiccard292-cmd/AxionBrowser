@@ -20,6 +20,10 @@
       R.toggle('browsing.suggestions', 'Search suggestions', 'Show suggestions from your search engine as you type. Turn off to keep keystrokes on this device.'),
       R.custom('dl', 'Download location', 'Where downloaded files are saved.', (box, row) => { const dir = S().browsing.downloadDir; const t = el('span', null, esc(dir || 'Your Downloads folder')); t.style.cssText = 'color:var(--muted);font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; const b = el('button', 'btn small', 'Change…'); b.onclick = async () => { const d = await ax.invoke('dialog:folder'); if (d) save('browsing.downloadDir', d); }; box.append(t, b); }),
       R.toggle('browsing.askDownload', 'Ask where to save each file'),
+      R.toggle('updates.auto', 'Check for updates automatically', 'AX checks GitHub for new releases in the background.'),
+      R.toggle('updates.download', 'Download updates in the background', 'Installs when you restart. Turn off to choose when to download.'),
+      R.toggle('updates.beta', 'Include beta versions', 'Get new features earlier, with more rough edges.'),
+      R.custom('updchk', 'AX Browser updates', 'See your version and check now.', box => { const b = el('button', 'btn small', 'Open update page'); b.onclick = () => ax.invoke('nav:open', 'ax://about/', { newTab: true }); box.appendChild(b); }),
       R.custom('defb', 'Default browser', 'Set AX Browser as the app that opens web links.', (box) => { const b = el('button', 'btn small', 'Open Windows default apps'); b.onclick = async () => { if (!(await ax.invoke('default-browser:open'))) alert('Set AX Browser as the default browser in your system settings.'); }; box.appendChild(b); })
     ] }] },
     { id: 'appearance', icon: 'eye', title: 'Appearance', lead: 'Make AX yours. Every change applies instantly.', groups: [
@@ -36,9 +40,9 @@
       ] },
       { title: 'New tab page', rows: [
         R.text('appearance.newTab.name', 'Your name', 'Shown in the greeting. Leave empty to hide it.', 'Optional'),
-        R.select('appearance.newTab.background', 'Background', [['axis', 'AX axis (animated ruler)'], ['image', 'My own image'], ['none', 'Plain']]),
+        R.select('appearance.newTab.background', 'Background', [['axis', 'AX axis (animated ruler)'], ['aurora', 'Aurora (soft moving color)'], ['image', 'My own image'], ['none', 'Plain']]),
         R.custom('bgimg', 'Background image', 'Pick a photo for the new tab page.', box => { const b = el('button', 'btn small', 'Choose image…'); b.onclick = async () => { const u = await ax.invoke('dialog:image'); if (u) save('appearance.newTab', { ...S().appearance.newTab, image: u, background: 'image' }); }; box.appendChild(b); }),
-        R.toggle('appearance.newTab.greeting', 'Greeting'), R.toggle('appearance.newTab.clock', 'Clock'), R.toggle('appearance.newTab.quickLinks', 'Quick links'), R.toggle('appearance.newTab.aiBox', 'Ask-AI switch in the search box')
+        R.toggle('appearance.newTab.greeting', 'Greeting and date'), R.toggle('appearance.newTab.clock', 'Clock'), R.toggle('appearance.newTab.quickLinks', 'Quick links'), R.toggle('appearance.newTab.recent', 'Jump back in (recent pages)'), R.toggle('appearance.newTab.notes', 'Notes pad')
       ] },
       { title: 'Custom CSS', rows: [
         R.area('appearance.customCSS', 'Style AX Browser itself', 'CSS applied to the toolbar, sidebar and AX pages. Variables: --bg, --bg2, --surface, --text, --accent, --signal, --r.', ':root { --accent: hotpink; }'),
@@ -47,6 +51,12 @@
     ] },
     { id: 'ai', icon: 'sparkle', title: 'AI assistant', lead: 'Chat from the sidebar, or right-click any text and choose Ask. Claude works with your Pro or Max plan; other providers use an API key.', groups: [
       { rows: [R.custom('aicfg', '', '', (box, row) => { row.classList.add('col'); const h = el('div'); box.appendChild(h); AXAIConfig(h); })] },
+      { title: 'Agent (sees and controls the browser)', rows: [
+        { t: 'select', path: 'ai.agent.provider', label: 'Agent assistant', desc: 'Agent mode needs an API key. Choose which saved key it uses — handy if your chat runs on a Claude subscription.', options: () => [['', 'Same as chat (or any saved Claude key)'], ...presets.ai.filter(p => p.kind !== 'claude-web' && S()._keys[p.id]).map(p => [p.id, p.label])] },
+        R.select('ai.agent.approval', 'Ask before acting', [['sensitive', 'Only for risky actions (buy, send, delete…)'], ['always', 'Before every action'], ['never', 'Never ask']], 'The agent never types passwords or card numbers, and can’t touch AX’s own pages.'),
+        R.select('ai.agent.vision', 'Screenshots', [['auto', 'Automatic (when the model can see)'], ['on', 'Always send'], ['off', 'Never — text only']], 'Screenshots help the agent find buttons but use more tokens.'),
+        R.range('ai.agent.maxSteps', 'Step limit per task', 5, 60, 5, '', 'The agent stops after this many steps.')
+      ] },
       { title: 'Behavior', rows: [
         R.toggle('ai.contextMenu', 'Show “Ask AI” in the right-click menu'), R.toggle('ai.includePage', 'Include the current page by default', 'The assistant can read the page you’re on. It’s sent only to your chosen provider.'),
         R.area('ai.systemPrompt', 'Custom instructions', 'Added to every conversation. For example: “Answer briefly. I’m a developer.”', 'Optional'),
@@ -64,6 +74,7 @@
         R.toggle('browsing.clearOnExit', 'Clear history and site data when AX closes')
       ] },
       { title: 'Site permissions', rows: ['media:Camera and microphone', 'geolocation:Location', 'notifications:Notifications', 'clipboard-read:Read the clipboard', 'midi:MIDI devices'].map(x => { const [k, l] = x.split(':'); return R.select('browsing.permissions.' + k, l, [['ask', 'Ask me'], ['allow', 'Allow'], ['block', 'Block']]); }) },
+      { title: 'Saved site decisions', rows: [R.custom('siteperms', '', '', (box, row) => { row.classList.add('col'); sitePerms(box); })] },
       { title: 'Clear browsing data', rows: [R.custom('clear', '', '', (box, row) => {
         row.classList.add('col'); box.className = 'stack';
         box.innerHTML = `<div class="check-list">${[['history', 'Browsing history', 1], ['downloads', 'Download list', 1], ['cache', 'Cached images and files', 1], ['cookies', 'Cookies and site data', 0], ['permissions', 'Saved site permissions', 0]].map(([k, l, c]) => `<label><input type="checkbox" data-k="${k}" ${c ? 'checked' : ''}> ${l}</label>`).join('')}</div><div><button class="btn danger" id="doclear">Clear selected</button> <span id="cleared" class="hint"></span></div>`;
@@ -78,7 +89,7 @@
         R.select('browsing.defaultZoom', 'Default page zoom', [[-1, '83%'], [0, '100%'], [0.5, '110%'], [1, '120%'], [2, '144%']]),
         R.toggle('browsing.spellcheck', 'Check spelling in text boxes')
       ] },
-      { title: 'Compatibility', rows: [R.text('browsing.userAgent', 'Custom user agent', 'Leave empty to look like Chrome. Takes effect after restart.', 'Default')] },
+      { title: 'Compatibility', rows: [R.text('updates.repo', 'Update source (GitHub repo)', 'owner/name. Leave empty to use the official AX Browser releases.', 'themagiccard292-cmd/AxionBrowser'), R.text('browsing.userAgent', 'Custom user agent', 'Leave empty to look like Chrome. Takes effect after restart.', 'Default')] },
       { title: 'Extensions', rows: [R.custom('ext', '', '', (box, row) => { row.classList.add('col'); extManager(box); })] },
       { title: 'Backup', rows: [R.custom('bk', 'Settings backup', 'Export or import your settings (API keys are never included).', box => {
         const e = el('button', 'btn small', 'Export…'); e.onclick = () => ax.invoke('settings:export'); const i = el('button', 'btn small', 'Import…'); i.onclick = async () => { const r = await ax.invoke('settings:import'); if (r && r.error) alert(r.error); };
@@ -103,6 +114,14 @@
     } else if (r.t === 'area') { row.classList.add('col'); const a = el('textarea'); a.value = v || ''; a.placeholder = r.ph || ''; a.spellcheck = false; a.setAttribute('aria-label', r.label); a.onchange = () => save(r.path, a.value); ctl.appendChild(a); }
     else if (r.t === 'custom') r.fn(ctl, row);
     return row;
+  }
+  async function sitePerms(box) {
+    const draw = async () => {
+      const d = await ax.invoke('sites:list'); box.replaceChildren(); const names = { media: 'Camera / microphone', geolocation: 'Location', notifications: 'Notifications', 'clipboard-read': 'Clipboard', midi: 'MIDI' };
+      const rows = [...d.perms.map(p => ({ key: p.key, label: p.host, sub: (names[p.perm] || p.perm) + ' — ' + (p.value === 'allow' ? 'allowed' : 'blocked'), kind: 'perm' })), ...d.noblock.map(h => ({ key: h, label: h, sub: 'Ad and tracker blocking turned off', kind: 'noblock' }))];
+      if (!rows.length) { box.appendChild(el('p', 'hint', 'Nothing yet. Choose “Remember my choice” on a permission prompt, or turn blocking off for a site from the shield button.')); return; }
+      for (const r of rows) { const e = el('div', 'eng-row'); e.style.padding = '8px 0'; e.innerHTML = `<div class="n"><b>${esc(r.label)}</b><small>${esc(r.sub)}</small></div>`; const b = el('button', 'btn small', 'Remove'); b.onclick = async () => { await ax.invoke('sites:remove', r.kind, r.key); draw(); }; e.appendChild(b); box.appendChild(e); }
+    }; draw();
   }
   function engineManager(box) {
     const draw = () => {
