@@ -2,7 +2,7 @@
   "name": "ax-browser",
   "productName": "AX Browser",
   "version": "1.0.0",
-  "description": "AX Browser \u2014 a customizable Windows browser with a built-in AI sidebar, by DZA Devs.",
+  "description": "AX Browser — a customizable Windows browser with a built-in AI sidebar, by DZA Devs.",
   "main": "src/main/main.js",
   "author": "DZA Devs",
   "license": "MIT",
@@ -11,22 +11,18 @@
     "start": "electron .",
     "dev": "electron . --dev",
     "test": "node --test \"test/*.test.js\"",
-    "dist": "electron-builder --win --x64",
-    "dist:dir": "electron-builder --win --x64 --dir",
-    "dist:linux-dir": "electron-builder --linux dir"
+    "dist": "electron-builder --win --x64 --publish never",
+    "dist:dir": "electron-builder --win --x64 --dir --publish never",
+    "dist:linux-dir": "electron-builder --linux dir --publish never"
   },
   "devDependencies": {
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0"
   },
-  "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
-    "@fontsource-variable/geist": "^5.3.0"
-  },
   "build": {
     "appId": "com.dzadevs.axbrowser",
     "productName": "AX Browser",
-    "copyright": "Copyright \u00a9 DZA Devs",
+    "copyright": "Copyright © DZA Devs",
     "directories": {
       "output": "dist",
       "buildResources": "build"
